@@ -38,7 +38,6 @@ namespace Tollwerk\TwEprivacy\Domain\Repository;
 
 use DateTimeImmutable;
 use Tollwerk\TwEprivacy\Domain\Model\Consent;
-use Tollwerk\TwEprivacy\Domain\Model\Subject;
 use Tollwerk\TwEprivacy\Utilities\EprivacyShield;
 use TYPO3\CMS\Core\SingletonInterface;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
@@ -88,15 +87,9 @@ class ConsentRepository implements SingletonInterface
 
             // If there are no subjects enabled by cookie: Register the default subjects
             if (!count(self::$consent->getSubjects())) {
+                // Don't use Extbase here: get() is called from the OutgoingMiddleware (RuntimeException #1666513645)
                 $subjectRepository = GeneralUtility::makeInstance(SubjectRepository::class);
-                self::$consent->setSubjects(
-                    array_map(
-                        function(Subject $subject) {
-                            return $subject->getIdentifier();
-                        },
-                        $subjectRepository->findDefaultSubjects()->toArray()
-                    )
-                );
+                self::$consent->setSubjects($subjectRepository->findDefaultSubjectIdentifiers());
             }
         }
 

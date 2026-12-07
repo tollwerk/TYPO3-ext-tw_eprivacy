@@ -35,7 +35,6 @@
 namespace Tollwerk\TwEprivacy\Utilities;
 
 use Exception;
-use Tollwerk\TwEprivacy\Domain\Model\Subject;
 use Tollwerk\TwEprivacy\Domain\Repository\ConsentRepository;
 use Tollwerk\TwEprivacy\Domain\Repository\SubjectRepository;
 use TYPO3\CMS\Core\SingletonInterface;
@@ -102,15 +101,10 @@ class EprivacyShield implements SingletonInterface
     public function isAllowedName(string $subjectName): bool
     {
         if (self::$subjectNames === null) {
-            self::$subjectNames = [];
+            // Don't use Extbase here: this is called from the OutgoingMiddleware, where the full frontend
+            // TypoScript isn't available for fully cached pages (RuntimeException #1666513645)
             $consent            = $this->getConsentRepository()->get();
-            $subjectIdentifiers = $consent->getSubjects();
-            if (count($subjectIdentifiers)) {
-                /** @var Subject $subject */
-                foreach ($this->getSubjectRepository()->findBySubjectIdentifiers($subjectIdentifiers) as $subject) {
-                    self::$subjectNames[] = $subject->getName();
-                }
-            }
+            self::$subjectNames = $this->getSubjectRepository()->findNamesBySubjectIdentifiers($consent->getSubjects());
         }
 
         return in_array($subjectName, self::$subjectNames);
